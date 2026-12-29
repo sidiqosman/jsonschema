@@ -710,6 +710,20 @@ class TestValidationErrorMessages(TestCase):
             "Unevaluated items are not allowed ('foo', 'bar' were unexpected)",
         )
 
+    def test_unevaluated_items_draft201909_contains_not_evaluated(self):
+        # In draft 2019-09, items matching "contains" are not evaluated
+        # for "unevaluatedItems" (that changed in draft 2020-12).
+        schema = {
+            "type": "array",
+            "items": [{"type": "string"}, {"type": "string"}],
+            "contains": {"type": "string", "minLength": 3},
+            "unevaluatedItems": False,
+        }
+        validator = validators.Draft201909Validator(schema)
+        self.assertFalse(validator.is_valid(["a", "b", "ccc"]))
+        self.assertFalse(validator.is_valid(["a", "ccc", "ddd"]))
+        self.assertTrue(validator.is_valid(["ccc", "ddd"]))
+
     def test_unevaluated_items_on_invalid_type(self):
         schema = {"type": "array", "unevaluatedItems": False}
         message = self.message_for(instance="foo", schema=schema)
