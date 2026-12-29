@@ -518,12 +518,16 @@ with suppress(ImportError):
 
 
 with suppress(ImportError):
+    import decimal
+
     import isoduration
 
     @_checks_drafts(
         draft201909="duration",
         draft202012="duration",
-        raises=isoduration.DurationParsingException,
+        # isoduration converts amounts with Decimal, which raises
+        # decimal.Overflow for exponents past the context Emax.
+        raises=(isoduration.DurationParsingException, decimal.Overflow),
     )
     def is_duration(instance: object) -> bool:
         if not isinstance(instance, str):

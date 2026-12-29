@@ -2,11 +2,11 @@
 Tests for the parts of jsonschema related to the :kw:`format` keyword.
 """
 
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 
 from jsonschema import FormatChecker, ValidationError
 from jsonschema.exceptions import FormatError
-from jsonschema.validators import Draft4Validator
+from jsonschema.validators import Draft4Validator, Draft202012Validator
 
 BOOM = ValueError("Boom!")
 BANG = ZeroDivisionError("Bang!")
@@ -89,3 +89,18 @@ class TestFormatChecker(TestCase):
             repr(checker),
             "<FormatChecker checkers=['bar', 'baz', 'foo']>",
         )
+
+
+class TestDurationFormatChecker(TestCase):
+    @skipUnless(
+        "duration" in FormatChecker().checkers,
+        "isoduration is not installed",
+    )
+    def test_large_exponent_is_invalid_not_an_exception(self):
+        validator = Draft202012Validator(
+            {"format": "duration"},
+            format_checker=FormatChecker(),
+        )
+        errors = list(validator.iter_errors("P1E1000000D"))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("is not a 'duration'", errors[0].message)
